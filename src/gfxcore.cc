@@ -1213,10 +1213,17 @@ void GfxCore::DrawGradientKey()
     // Use fixed colours for each gradient so it's directly visually comparable
     // between surveys.
     int num_bands = GetNumColourBands();
-    wxString units = wmsg(m_Degrees ? /*°*/344 : /*ᵍ*/345);
+    wxString units = wmsg(m_Percent ? /*%*/96:
+			  (m_Degrees ? /*°*/344 : /*ᵍ*/345));
     for (int band = 0; band < num_bands; ++band) {
 	double gradient = double(band) / (num_bands - 1);
-	if (m_Degrees) {
+	if (m_Percent) {
+	    if (band == num_bands - 1) {
+		key_legends[band].Printf(wxT("%s%s"), wmsg(/*∞*/431), units);
+		continue;
+	    }
+	    gradient = 100.0 * tan(gradient * M_PI_2);
+	} else if (m_Degrees) {
 	    gradient *= 90.0;
 	} else {
 	    gradient *= 100.0;

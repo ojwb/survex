@@ -557,7 +557,10 @@ public:
 	ToggleFlag(&m_Degrees);
 	InvalidateList(LIST_GRADIENT_KEY);
     }
-    void TogglePercent() { ToggleFlag(&m_Percent); }
+    void TogglePercent() {
+	ToggleFlag(&m_Percent);
+	InvalidateList(LIST_GRADIENT_KEY);
+    }
     void ToggleTubes() { ToggleFlag(&m_Tubes); }
     void TogglePerspective() { GLACanvas::TogglePerspective(); ForceRefresh(); }
     void ToggleSmoothShading();
