@@ -136,11 +136,11 @@ which are problematic for your use to help prioritise efforts.
 
 - Survex reports warnings in some suspect situations which Walls quietly
   accepts.  This is intended to be helpful, and we've had positive feedback
-  from users that they have highlight genuine hidden problems in existing
-  datasets.  Some of these warnings would ideally be errors, but we've made
-  them warnings on the principle that we shouldn't fail to process a dataset
-  which Walls successfully processes.  Hopefully over time more error checks
-  will get added to Walls and we can upgrade our warnings to errors.
+  from users that these warnings have highlighted genuine hidden problems in
+  existing datasets.  Some of these warnings would ideally be errors, but we've
+  made them warnings on the principle that we shouldn't fail to process a
+  dataset which Walls successfully processes.  Hopefully over time more error
+  checks will get added to Walls and we can upgrade our warnings to errors.
 
   A guiding principle is that warnings need to be actionable, and in particular
   it should be possible to keep a dataset free from warnings (if users expect
@@ -385,7 +385,8 @@ Known differences and limitations which are unlikely to matter in practice
   colons, semicolons, commas, pound signs (#), or embedded tabs or spaces.` but
   it actually allows ``#`` in station names (though it can't be used as the
   first character of the from station name as that will be interpreted as a
-  directive.
+  directive).  Survex follows the implementation rather than the documentation
+  here.
 
 - Walls gives an error if an unprefixed station name is more than 8 characters
   long but Survex does not enforce this restriction.
@@ -472,9 +473,9 @@ warnings (which also work in Walls):
     ABC123 <--,--,--,--,0> ; Suppress Survex unused fix warning
 
 - Walls doesn't complain about dangling surveys, which tends to result in
-  larger Walls datasets having some hanging surveys.  A hanging survey used to
-  be an error in Survex but since 1.4.10 a hanging survey is warned about and
-  then ignored (for all supported survey data formats).
+  larger Walls datasets having some dangling surveys.  A dangling survey used
+  to be an error in Survex but since 1.4.10 a dangling survey is warned about
+  and then ignored (for all supported survey data formats).
 
   This warning may indicate a missing (or typo-ed) connecting leg or ``#FIX``,
   in which case adding adding/fixing that is the solution.
@@ -501,8 +502,8 @@ warnings (which also work in Walls):
      .NAME WX_MISS
            ^~~~~~~
 
-  If the file should exist, check that ``Name:`` is spelled correctly, and that
-  ``Path:`` is set suitably in the item's properties.
+  If the file should exist, check that the value of ``Name:`` is spelled
+  correctly, and that ``Path:`` is set suitably in the item's properties.
 
   If the file is a place-holder to be filled in later, we suggest either
   creating an empty file, or changing its ``Type`` to ``Other`` in the item's
@@ -563,7 +564,7 @@ warnings (which also work in Walls):
 
   Survex warns about such cases, unless there's a decimal point in the
   component on either side of the comma.  If you have data where this warning
-  fires but the comma is meant to be separate readings, you can workaround by
+  fires but the comma is meant to separate readings, you can workaround by
   changing the comma to a space, or adding a ``.0`` to one of the readings
   adjacent to the comma.   Please also report such cases and we'll try to
   adjust the warning conditions to avoid them.
