@@ -219,7 +219,9 @@ int main(int argc, char **argv)
     utf8_argv = argv;
 
 #if wxUSE_UNICODE
-    wxWCharBuffer buf(wxConvFileName->cMB2WX(argv[0]));
+    // wxConvFileName is only initialised by wxWidgets 3.3+ lazily, so use
+    // the wxConvFile macro which works with both old and new wx versions.
+    wxWCharBuffer buf(wxConvFile.cMB2WX(argv[0]));
     wxChar * wargv[2];
     if (buf) {
 	wargv[0] = wxStrdup(buf);
