@@ -239,10 +239,18 @@ which are problematic for your use to help prioritise efforts.
   ``X:::``).
 
 - Walls ``#SEGMENT`` directives often contain a set of Compass "shot flags".
-  The likely origin of this is that Walls creates such ``#SEGMENT`` directives
-  when you import data from Compass.  If a ``#SEGMENT`` value consists only of
-  letters from the set ``CLPSX`` with an optional leading ``/`` or ``\\`` then
-  we map it to Survex leg flags like so:
+  The likely reason this is so common is that Walls creates such ``#SEGMENT``
+  directives when you import data from Compass.  The Walls documentation for
+  ``#SEGMENT`` also suggests such use, at least for ``P`` and ``L``:
+
+    For example, you may want to use "P" for "don't display" and "L" for
+    "length-exclude." Since a vector could have both attributes, it might be
+    convenient to define a third attribute, say "PL" to allow more flexibility
+    in distinguishing on a map the three different conditions.
+
+  To support such use, if a ``#SEGMENT`` value consists only of letters from
+  the set ``CLPSX`` with an optional leading ``/`` or ``\\`` then we map it to
+  Survex leg flags like so:
 
   + ``C`` in Compass causes legs it is set on to not be affected by loop
     closure, but setting Compass flags in the Walls ``#SEGMENT`` is just a
