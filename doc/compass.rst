@@ -183,6 +183,10 @@ a ``*equate`` with ``*case preserve on``:
 Survex understands most DAT file features.  Known current limitations and
 assumptions:
 
+- A zero length leg is treated like a Survex ``*equate`` - no tape correction
+  is applied and the stations will get exactly the same coordinates.  As a
+  result, error and warning messages may refer to such legs as if they were
+  ``*equate`` commands.
 - The cave name, survey short name, survey comment and survey
   team information are currently ignored (because this
   information isn't currently saved in the ``.3d`` file even for ``.svx``

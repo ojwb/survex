@@ -284,6 +284,12 @@ which are problematic for your use to help prioritise efforts.
   will get their name shown in preference when station names overlap and we
   pick which to show).
 
+- A zero length leg is treated like a Survex ``*equate`` - no tape correction
+  is applied and the stations will get exactly the same coordinates.  This
+  matches the Walls manual which says: "corrections are not applied to zero
+  heights or distances".  As a result, error and warning messages may refer to
+  such legs as if they were ``*equate`` commands.
+
 - The inheritance of settings in WPJ files is not documented and so has been
   reversed engineered.  Please report if you find any differences.
 
