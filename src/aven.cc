@@ -51,6 +51,10 @@
 #include <windows.h>
 #endif
 
+#if !wxCHECK_VERSION(3,4,0)
+# define wxGetFileNameConv() (*wxConvFileName)
+#endif
+
 static const struct option long_opts[] = {
     /* const char *name; int has_arg (0 no_argument, 1 required_*, 2 optional_*); int *flag; int val; */
     {"survey", required_argument, 0, 's'},
@@ -219,7 +223,7 @@ int main(int argc, char **argv)
     utf8_argv = argv;
 
 #if wxUSE_UNICODE
-    wxWCharBuffer buf(wxConvFileName->cMB2WX(argv[0]));
+    wxWCharBuffer buf(wxGetFileNameConv().cMB2WX(argv[0]));
     wxChar * wargv[2];
     if (buf) {
 	wargv[0] = wxStrdup(buf);

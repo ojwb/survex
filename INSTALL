@@ -20,8 +20,11 @@ suffix on the development one.  You'll need both installed to build Survex,
 but typically installing the development package will automatically install
 the corresponding runtime package too.
 
-* The main dependency is wxWidgets 3.2 or later - if there's a suitable
-  wxWidgets package for your platform, then just use that.
+* The main dependency is wxWidgets 3.2 or later.  (Survex 1.4.25 added support
+  for wxWidgets 3.4.)
+
+  If there's a suitable wxWidgets package for your platform, then just use
+  that.
 
   Otherwise download the source code from https://wxwidgets.org/ and
   follow their build instructions.  IMPORTANT: You must enable OpenGL
