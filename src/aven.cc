@@ -186,9 +186,9 @@ bool Aven::Initialize(int& my_argc, wxChar **my_argv)
 int main(int argc, char **argv)
 {
 #ifdef __WXGTK3__
-# if !(wxUSE_GLCANVAS_EGL-0)
-    // The GLX-based wxGLCanvas doesn't work under Wayland, and the code
-    // segfaults: https://github.com/wxWidgets/wxWidgets/issues/17702
+# if !wxCHECK_VERSION(3,4,0) && !(wxUSE_GLCANVAS_EGL-0)
+    // The GLX-based wxGLCanvas in wx3.2 doesn't work under Wayland, and the
+    // code segfaults: https://github.com/wxWidgets/wxWidgets/issues/17702
     //
     // Therefore we force X11 unless we're using the EGL-based wxGLCanvas.
     //
