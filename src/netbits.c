@@ -86,7 +86,7 @@ static void check_var(const var *v) {
    }
 
    if (fabs(det) < THRESHOLD)
-      printf("*** Singular!!!\n"), bad = true;
+      printf("*** Singular var (det = %.9e, |det| < %.9e)!!!\n", det, THRESHOLD), bad = true;
 #endif
 
 #if 0
@@ -129,7 +129,7 @@ static void check_svar(const svar *v) {
    }
 
    if (fabs(det) < THRESHOLD)
-      printf("*** Singular!!!\n"), bad = true;
+      printf("*** Singular svar (det = %.9e, |det| < %.9e)!!!\n", det, THRESHOLD), bad = true;
 #endif
 
 #if 0
