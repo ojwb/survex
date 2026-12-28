@@ -33,7 +33,7 @@
 #include "validate.h"
 #include <math.h>
 
-#define THRESHOLD (REAL_EPSILON * 1000) /* 100 was too small */
+#define THRESHOLD (REAL_EPSILON * 300) /* 100 was too small */
 
 node *stn_iter = NULL; /* for FOR_EACH_STN */
 
