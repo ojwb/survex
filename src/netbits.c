@@ -200,7 +200,8 @@ remove_stn_from_list(node **list, node *stn) {
    /* adjust the iterator if it points to the element we're deleting */
    if (stn_iter == stn) stn_iter = stn_iter->next;
    /* need a special case if we're removing the list head */
-   if (stn->prev == NULL) {
+   if (*list == stn) {
+      SVX_ASSERT(stn->prev == NULL);
       *list = stn->next;
       if (*list) (*list)->prev = NULL;
    } else {
