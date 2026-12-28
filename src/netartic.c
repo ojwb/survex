@@ -38,6 +38,133 @@
 #include "out.h"
 
 static void
+handle_dangling_components(unsigned long stack_size, unsigned char *dirn_stack)
+{
+    /* TRANSLATORS: At the end of processing (or if a *SOLVE command is used)
+     * cavern will issue this warning if there are any sections of the survey
+     * network which are hanging. */
+    warning(/*Survey not all connected to fixed stations*/45);
+    bool fNotAttached = false;
+
+    // Any stations still in stnlist are unreachable from fixed points
+    // which means we have one or more hanging surveys.  Since Survex
+    // 1.4.10 we warn about these and then ignore them.
+    //
+    // We need to include hanging surveys in the count of connected
+    // components so that the loop count is correct, and we want to
+    // only report one representative station per hanging component.
+    // To do this we report a station from stnlist and then walk the
+    // hanging survey network from that station, visiting unvisited
+    // stations and removing them from stnlist.  Each time we need to start
+    // a new walk is a new component.
+    while (stnlist) {
+	++cComponents;
+
+	node *stn = stnlist;
+	prefix *name_to_report = NULL;
+	// We want to report a real station, so skip over anonymous
+	// stations and invented stations (e.g. from delta-star
+	// transforms).
+	while (TSTBIT(stn->name->sflags, SFLAGS_ANON) ||
+	       !stn->name->filename) {
+	    stn = stn->next;
+	    if (!stn) {
+		// There aren't any named stations in the reduced network,
+		// so we rescan to try to find an anonymous station.
+		stn = stnlist;
+		while (stn && !stn->name->filename) {
+		    stn = stn->next;
+		}
+		if (stn) {
+		    // This is an anonymous station so find the
+		    // neighbouring station in the unreduced network and
+		    // report that instead as a named station will mean
+		    // more to the user trying to understand where the
+		    // problem is.
+		    //
+		    // There should always be such a station, but if there
+		    // isn't or we fail to find it, we'll report the file
+		    // and line number which is still useful, e.g.
+		    //
+		    // foo.svx:16: info: anonymous station
+		    name_to_report = find_non_anon_stn(stn)->name;
+		}
+		break;
+	    }
+	}
+	if (!stn) {
+	    // The reduced network in stnlist only contains invented
+	    // stations (e.g. from delta-star transforms) - these have
+	    // no name and no location so these aren't useful to report.
+	    // Skip reporting a station and start walking from the head
+	    // of stnlist.
+	    //
+	    // In this situation we try to find a named station from
+	    // looking at the stacked delta-star reductions.
+	    // network or should we try to find a named neighbour?
+	    stn = stnlist;
+	    name_to_report = find_non_invented_stn(stn)->name;
+	}
+
+	if (!name_to_report) name_to_report = stn->name;
+
+	// If we somehow still only have an invented station, don't try
+	// to report it as it isn't useful.
+	if (name_to_report->filename) {
+	    if (!fNotAttached) {
+		fNotAttached = true;
+		/* TRANSLATORS: Here "station" is a survey station, not a
+		 * train station. */
+		puts(msg(/*The following survey stations are not attached to a fixed point:*/71));
+	    }
+	    printf("%s:%d: %s: ",
+		   name_to_report->filename,
+		   name_to_report->line,
+		   msg(/*info*/485));
+	    print_prefix(name_to_report);
+	    putnl();
+	}
+
+	int back = -1; // Dummy value that won't match a real direction.
+	unsigned long tos = 0;
+
+iter2:
+	// Colour each station we visit so we know which we've already
+	// visited.
+	stn->colour = 1;
+	remove_stn_from_list(&stnlist, stn);
+	for (int j = 0; j <= 2 && stn->leg[j]; j++) {
+	    if (j == back) {
+		// Ignore the reverse of the leg we just took to get
+		// here.
+		continue;
+	    }
+
+	    node *to = stn->leg[j]->l.to;
+	    if (to->colour) {
+		// Ignore station we already visited.
+		continue;
+	    }
+
+	    SVX_ASSERT(tos < stack_size);
+	    dirn_stack[tos] = back;
+	    tos++;
+	    back = reverse_leg_dirn(stn->leg[j]);
+	    stn = to;
+	    goto iter2;
+uniter2:
+	    --tos;
+	    j = reverse_leg_dirn(stn->leg[back]);
+	    to = stn;
+	    stn = to->leg[back]->l.to;
+	    back = dirn_stack[tos];
+	}
+
+	if (tos > 0) goto uniter2;
+    }
+}
+
+static void
 colour_fixed_point_cluster(node *stn,
 			   node **p_fixedlist,
 			   node **p_component_fixedlist)
@@ -327,128 +454,7 @@ articulate(void)
 #endif
 
     if (stnlist) {
-	/* TRANSLATORS: At the end of processing (or if a *SOLVE command is used)
-	 * cavern will issue this warning if there are any sections of the survey
-	 * network which are hanging. */
-	warning(/*Survey not all connected to fixed stations*/45);
-	bool fNotAttached = false;
-
-	// Any stations still in stnlist are unreachable from fixed points
-	// which means we have one or more hanging surveys.  Since Survex
-	// 1.4.10 we warn about these and then ignore them.
-	//
-	// We need to include hanging surveys in the count of connected
-	// components so that the loop count is correct, and we want to
-	// only report one representative station per hanging component.
-	// To do this we report a station from stnlist and then walk the
-	// hanging survey network from that station, visiting unvisited
-	// stations and removing them from stnlist.  Each time we need to start
-	// a new walk is a new component.
-	while (stnlist) {
-	    ++cComponents;
-
-	    node *stn = stnlist;
-	    prefix *name_to_report = NULL;
-	    // We want to report a real station, so skip over anonymous
-	    // stations and invented stations (e.g. from delta-star
-	    // transforms).
-	    while (TSTBIT(stn->name->sflags, SFLAGS_ANON) ||
-		   !stn->name->filename) {
-		stn = stn->next;
-		if (!stn) {
-		    // There aren't any named stations in the reduced network,
-		    // so we rescan to try to find an anonymous station.
-		    stn = stnlist;
-		    while (stn && !stn->name->filename) {
-			stn = stn->next;
-		    }
-		    if (stn) {
-			// This is an anonymous station so find the
-			// neighbouring station in the unreduced network and
-			// report that instead as a named station will mean
-			// more to the user trying to understand where the
-			// problem is.
-			//
-			// There should always be such a station, but if there
-			// isn't or we fail to find it, we'll report the file
-			// and line number which is still useful, e.g.
-			//
-			// foo.svx:16: info: anonymous station
-			name_to_report = find_non_anon_stn(stn)->name;
-		    }
-		    break;
-		}
-	    }
-	    if (!stn) {
-		// The reduced network in stnlist only contains invented
-		// stations (e.g. from delta-star transforms) - these have
-		// no name and no location so these aren't useful to report.
-		// Skip reporting a station and start walking from the head
-		// of stnlist.
-		//
-		// In this situation we try to find a named station from
-		// looking at the stacked delta-star reductions.
-		// network or should we try to find a named neighbour?
-		stn = stnlist;
-		name_to_report = find_non_invented_stn(stn)->name;
-	    }
-
-	    if (!name_to_report) name_to_report = stn->name;
-
-	    // If we somehow still only have an invented station, don't try
-	    // to report it as it isn't useful.
-	    if (name_to_report->filename) {
-		if (!fNotAttached) {
-		    fNotAttached = true;
-		    /* TRANSLATORS: Here "station" is a survey station, not a
-		     * train station. */
-		    puts(msg(/*The following survey stations are not attached to a fixed point:*/71));
-		}
-		printf("%s:%d: %s: ",
-		       name_to_report->filename,
-		       name_to_report->line,
-		       msg(/*info*/485));
-		print_prefix(name_to_report);
-		putnl();
-	    }
-
-	    int back = -1; // Dummy value that won't match a real direction.
-	    unsigned long tos = 0;
-
-    iter2:
-	    // Colour each station we visit so we know which we've already
-	    // visited.
-	    stn->colour = 1;
-	    remove_stn_from_list(&stnlist, stn);
-	    for (int j = 0; j <= 2 && stn->leg[j]; j++) {
-		if (j == back) {
-		    // Ignore the reverse of the leg we just took to get
-		    // here.
-		    continue;
-		}
-
-		node *to = stn->leg[j]->l.to;
-		if (to->colour) {
-		    // Ignore station we already visited.
-		    continue;
-		}
-
-		SVX_ASSERT(tos < stack_size);
-		dirn_stack[tos] = back;
-		tos++;
-		back = reverse_leg_dirn(stn->leg[j]);
-		stn = to;
-		goto iter2;
-    uniter2:
-		--tos;
-		j = reverse_leg_dirn(stn->leg[back]);
-		to = stn;
-		stn = to->leg[back]->l.to;
-		back = dirn_stack[tos];
-	    }
-
-	    if (tos > 0) goto uniter2;
-	}
+	handle_dangling_components(stack_size, dirn_stack);
     }
 
     free(dirn_stack);
