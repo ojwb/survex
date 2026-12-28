@@ -1,7 +1,7 @@
 /* netskel.c
  * Survex network reduction - remove trailing traverses and concatenate
  * traverses between junctions
- * Copyright (C) 1991-2025 Olly Betts
+ * Copyright (C) 1991-2026 Olly Betts
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -421,9 +421,6 @@ printf( " v = ( %.2f, %.2f, %.2f )\n", v[0], v[1], v[2] );
 static void
 replace_travs(void)
 {
-   stack *ptrOld;
-   node *stn1, *stn2, *stn3;
-   int i, j, k;
    double eTot = 0, lenTrav = 0, lenTot;
    double eTotTheo = 0;
    double vTot = 0, vTotTheo = 0, hTot = 0, hTotTheo = 0;
@@ -452,20 +449,20 @@ replace_travs(void)
       fhErrStat = safe_fopen_with_ext(fnm_output_base, EXT_SVX_ERRS, "w");
 
    /* First do all the one leg traverses */
-   for (stn1 = fixedlist; stn1; stn1 = stn1->next) {
+   for (node *stn1 = fixedlist; stn1; stn1 = stn1->next) {
 #if PRINT_NETBITS
       printf("One leg traverses from ");
       print_prefix(stn1->name);
       printf(" [%p]\n", stn1);
 #endif
-      for (i = 0; i <= 2; i++) {
+      for (int i = 0; i <= 2; i++) {
 	 linkfor *leg = stn1->leg[i];
 	 if (leg && data_here(leg) &&
 	     !(leg->l.bits & (FLAG_REPLACEMENTLEG | FLAG_FAKE))) {
 	    SVX_ASSERT(fixed(stn1));
 	    SVX_ASSERT(!fZeros(&leg->v));
 
-	    stn2 = leg->l.to;
+	    node *stn2 = leg->l.to;
 	    if (TSTBIT(leg->l.flags, FLAGS_SURFACE)) {
 	       stn1->name->sflags |= BIT(SFLAGS_SURFACE);
 	       stn2->name->sflags |= BIT(SFLAGS_SURFACE);
@@ -537,13 +534,13 @@ replace_travs(void)
       /* work out where traverse should be reconnected */
       linkfor *leg = ptr->join1;
       leg = reverse_leg(leg);
-      stn1 = leg->l.to;
-      i = reverse_leg_dirn(leg);
+      node *stn1 = leg->l.to;
+      int i = reverse_leg_dirn(leg);
 
       leg = ptr->join2;
       leg = reverse_leg(leg);
-      stn2 = leg->l.to;
-      j = reverse_leg_dirn(leg);
+      node *stn2 = leg->l.to;
+      int j = reverse_leg_dirn(leg);
 
 #if PRINT_NETBITS
       printf(" Trav ");
@@ -614,10 +611,9 @@ replace_travs(void)
 	 prefix *leg_pfx;
 
 	 fEquate = true;
-	 /* get next node in traverse
-	  * should have stn3->leg[k]->l.to == stn1 */
-	 stn3 = stn1->leg[i]->l.to;
-	 k = reverse_leg_dirn(stn1->leg[i]);
+	 // Get next node in traverse.
+	 node *stn3 = stn1->leg[i]->l.to;
+	 int k = reverse_leg_dirn(stn1->leg[i]);
 	 SVX_ASSERT2(stn3->leg[k]->l.to == stn1,
 		 "reverse leg doesn't reciprocate");
 
@@ -730,8 +726,8 @@ replace_travs(void)
 	 err_stat(cLegsTrav, lenTrav, eTot, eTotTheo,
 		  hTot, hTotTheo, vTot, vTotTheo);
 
-skip_hanging_traverse:
-      ptrOld = ptr;
+skip_hanging_traverse:;
+      stack *ptrOld = ptr;
       ptr = ptr->next;
       free(ptrOld);
    }
@@ -774,11 +770,6 @@ err_stat(int cLegsTrav, double lenTrav,
 static void
 replace_trailing_travs(void)
 {
-   stackTrail *ptrOld;
-   node *stn1, *stn2;
-   linkfor *leg;
-   int i;
-
    /* TRANSLATORS: In French, Eric chose to use the terminology used by
     * toporobot: "sequence" for the English "traverse", which makes sense
     * (although toporobot actually uses this term to mean something more
@@ -789,14 +780,14 @@ replace_trailing_travs(void)
    out_current_action(msg(/*Calculating trailing traverses*/128));
 
    while (ptrTrail != NULL) {
-      leg = ptrTrail->join1;
+      linkfor *leg = ptrTrail->join1;
       leg = reverse_leg(leg);
-      stn1 = leg->l.to;
+      node *stn1 = leg->l.to;
       if (!fixed(stn1)) {
 	  // This happens in a component which wasn't attached to fixed points.
 	  goto skip;
       }
-      i = reverse_leg_dirn(leg);
+      int i = reverse_leg_dirn(leg);
 #if PRINT_NETBITS
       printf(" Trailing trav ");
       print_prefix(stn1->name);
@@ -824,7 +815,7 @@ replace_trailing_travs(void)
 	 int j;
 
 	 leg = stn1->leg[i];
-	 stn2 = leg->l.to;
+	 node *stn2 = leg->l.to;
 	 j = reverse_leg_dirn(leg);
 	 if (data_here(leg)) {
 	    leg_pfx = stn1->name->up;
@@ -872,8 +863,8 @@ replace_trailing_travs(void)
 	 i = j ^ 1; /* flip direction for other leg of 2 node */
       }
 
-skip:
-      ptrOld = ptrTrail;
+skip:;
+      stackTrail *ptrOld = ptrTrail;
       ptrTrail = ptrTrail->next;
       free(ptrOld);
    }
@@ -909,7 +900,7 @@ skip_nosurvey:
    }
 
    /* write stations to .3d file and free legs and stations */
-   for (stn1 = fixedlist; stn1; stn1 = stn1->next) {
+   for (node *stn1 = fixedlist; stn1; stn1 = stn1->next) {
       int d;
       SVX_ASSERT(fixed(stn1));
       if (stn1->name->stn == stn1) {
@@ -982,8 +973,8 @@ skip_nosurvey:
 	  }
       }
 
-      for (i = 0; i <= 2; i++) {
-	 leg = stn1->leg[i];
+      for (int i = 0; i <= 2; i++) {
+	 linkfor *leg = stn1->leg[i];
 	 /* only want to think about forwards legs */
 	 if (leg && data_here(leg)) {
 	    linkfor *legRev;
@@ -1017,10 +1008,12 @@ skip_nosurvey:
    /* The station position is attached to the name, so we leave the names and
     * positions in place - they can then be picked up if we have a *solve
     * followed by more data */
-   for (stn1 = fixedlist; stn1; stn1 = stn2) {
-      stn2 = stn1->next;
+   node *stn1 = fixedlist;
+   while (stn1) {
       stn1->name->stn = NULL;
-      free(stn1);
+      node *to_free = stn1;
+      stn1 = stn1->next;
+      free(to_free);
    }
    fixedlist = NULL;
 }
