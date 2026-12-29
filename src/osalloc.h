@@ -1,5 +1,5 @@
 /* osalloc.h
- * Function prototypes for OS dep. malloc etc - funcs in error.c
+ * Function prototypes for OS dep. malloc etc - funcs in message.c
  * Copyright (C) 1996,1997,2001,2003,2004,2010,2025 Olly Betts
  *
  * This program is free software; you can redistribute it and/or modify
