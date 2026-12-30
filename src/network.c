@@ -448,15 +448,12 @@ remove_subnets(void)
 		    mulsc(&legCZ->v, &sum, 0.5);
 
 		    nameZ = osnew(prefix);
+		    *nameZ = (prefix){};
 		    nameZ->pos = osnew(pos);
-		    nameZ->ident.p = NULL;
 		    stnZ = osnew(node);
+		    *stnZ = (node){};
 		    stnZ->name = nameZ;
 		    nameZ->stn = stnZ;
-		    nameZ->up = NULL;
-		    nameZ->filename = NULL;
-		    nameZ->min_export = nameZ->max_export = 0;
-		    nameZ->sflags = 0;
 		    unfix(stnZ);
 		    add_stn_to_list(&stnlist, stnZ);
 		    legAZ->l.to = stnZ;

@@ -103,25 +103,19 @@ void fix_station_with_variance(prefix *fix_name, const double* coords,
     node *stn = StnFromPfx(fix_name);
     if (!fixed(stn)) {
 	node *fixpt = osnew(node);
-	prefix *name;
-	name = osnew(prefix);
+	*fixpt = (node){};
+	prefix *name = osnew(prefix);
+	*name = (prefix){};
 	name->pos = osnew(pos);
-	name->ident.p = NULL;
 	fixpt->name = name;
 	name->stn = fixpt;
-	name->up = NULL;
 	if (TSTBIT(pcs->infer, INFER_EXPORTS)) {
 	    name->min_export = USHRT_MAX;
-	} else {
-	    name->min_export = 0;
 	}
-	name->max_export = 0;
-	name->sflags = 0;
 	add_stn_to_list(&fixedlist, fixpt);
 	POS(fixpt, 0) = coords[0];
 	POS(fixpt, 1) = coords[1];
 	POS(fixpt, 2) = coords[2];
-	fixpt->leg[0] = fixpt->leg[1] = fixpt->leg[2] = NULL;
 	addfakeleg(fixpt, stn, 0, 0, 0,
 		   var_x, var_y, var_z
 #ifndef NO_COVARIANCES

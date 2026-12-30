@@ -522,6 +522,7 @@ freeleg(node **stnptr)
 
    /* All legs used, so split node in two */
    node *newstn = osnew(node);
+   *newstn = (node){};
    linkfor *leg = osnew(linkfor);
    linkfor *leg2 = (linkfor*)osnew(linkcommon);
 
@@ -555,8 +556,6 @@ freeleg(node **stnptr)
 
    stn->leg[0] = leg;
 
-   newstn->leg[2] = NULL; /* needed as newstn->leg[dirn]==NULL indicates unused */
-
    return 2; /* leg[2] unused */
 }
 
@@ -565,6 +564,7 @@ StnFromPfx(prefix *name)
 {
    if (name->stn != NULL) return name->stn;
    node *stn = osnew(node);
+   *stn = (node){};
    stn->name = name;
    bool fixed = false;
    if (name->pos == NULL) {
@@ -573,7 +573,6 @@ StnFromPfx(prefix *name)
    } else {
       fixed = pfx_fixed(name);
    }
-   stn->leg[0] = stn->leg[1] = stn->leg[2] = NULL;
    add_stn_to_list(fixed ? &fixedlist : &stnlist, stn);
    name->stn = stn;
    // Don't re-count a station which already exists from before a `*solve`.

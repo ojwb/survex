@@ -40,15 +40,10 @@ static prefix *
 new_anon_station(void)
 {
     prefix *name = osnew(prefix);
-    name->pos = NULL;
-    name->ident.p = NULL;
-    name->stn = NULL;
+    *name = (prefix){};
     name->up = pcs->Prefix;
-    name->down = NULL;
     name->filename = file.filename;
     name->line = file.line;
-    name->column = 0;
-    name->min_export = name->max_export = 0;
     name->sflags = BIT(SFLAGS_ANON);
     /* Keep linked list of anon stations for node stats. */
     name->right = anon_list;
@@ -213,6 +208,7 @@ anon_wall_station:
       if (ptr == NULL) {
 	 /* Special case first time around at each level */
 	 ptr = osnew(prefix);
+	 *ptr = (prefix){};
 	 ptr->sflags = BIT(SFLAGS_SURVEY);
 	 if (i <= sizeof(ptr->ident.i)) {
 	     memcpy(ptr->ident.i, id, i);
@@ -222,14 +218,10 @@ anon_wall_station:
 	     memcpy(new_id, id, i);
 	     ptr->ident.p = new_id;
 	 }
-	 ptr->right = ptr->down = NULL;
-	 ptr->pos = NULL;
-	 ptr->stn = NULL;
 	 ptr->up = back_ptr;
 	 ptr->filename = file.filename;
 	 ptr->line = file.line;
 	 ptr->column = here.offset - file.lpos;
-	 ptr->min_export = ptr->max_export = 0;
 	 if (fSuspectTypo && !fImplicitPrefix)
 	    ptr->sflags |= BIT(SFLAGS_SUSPECTTYPO);
 	 back_ptr->down = ptr;
@@ -251,6 +243,7 @@ anon_wall_station:
 	 if (cmp) {
 	    /* ie we got to one that was higher, or the end */
 	    prefix *newptr = osnew(prefix);
+	    *newptr = (prefix){};
 	    newptr->sflags = BIT(SFLAGS_SURVEY);
 	    if (strlen(id) < sizeof(newptr->ident.i)) {
 		memcpy(newptr->ident.i, id, i);
@@ -265,14 +258,10 @@ anon_wall_station:
 	    else
 	       ptrPrev->right = newptr;
 	    newptr->right = ptr;
-	    newptr->down = NULL;
-	    newptr->pos = NULL;
-	    newptr->stn = NULL;
 	    newptr->up = back_ptr;
 	    newptr->filename = file.filename;
 	    newptr->line = file.line;
 	    newptr->column = here.offset - file.lpos;
-	    newptr->min_export = newptr->max_export = 0;
 	    if (fSuspectTypo && !fImplicitPrefix)
 	       newptr->sflags |= BIT(SFLAGS_SUSPECTTYPO);
 	    ptr = newptr;
@@ -538,6 +527,7 @@ read_walls_station(char * const walls_prefix[3], bool anon_allowed, bool *p_new)
 		 * prefix is new the station must be. */
 		if (p_new) *p_new = true;
 		ptr = osnew(prefix);
+		*ptr = (prefix){};
 		ptr->sflags = sflag;
 		if (strlen(name) < sizeof(ptr->ident.i)) {
 		    strcpy(ptr->ident.i, name);
@@ -549,16 +539,12 @@ read_walls_station(char * const walls_prefix[3], bool anon_allowed, bool *p_new)
 		    ptr->ident.p = (name == p ? p : osstrdup(name));
 		}
 		name = NULL;
-		ptr->right = ptr->down = NULL;
-		ptr->pos = NULL;
-		ptr->stn = NULL;
 		ptr->up = back_ptr;
 		// FIXME: Or location of #Prefix, etc for it?
 		ptr->filename = file.filename;
 		ptr->line = file.line;
 		ptr->column = fp.offset - file.lpos;
 
-		ptr->min_export = ptr->max_export = 0;
 		back_ptr->down = ptr;
 	    } else {
 		/* Use caching to speed up adding an increasing sequence to a
@@ -578,6 +564,7 @@ read_walls_station(char * const walls_prefix[3], bool anon_allowed, bool *p_new)
 		    /* ie we got to one that was higher, or the end */
 		    if (p_new) *p_new = true;
 		    prefix *newptr = osnew(prefix);
+		    *newptr = (prefix){};
 		    newptr->sflags = sflag;
 		    if (strlen(name) < sizeof(newptr->ident.i)) {
 			strcpy(newptr->ident.i, name);
@@ -594,16 +581,12 @@ read_walls_station(char * const walls_prefix[3], bool anon_allowed, bool *p_new)
 		    else
 			ptrPrev->right = newptr;
 		    newptr->right = ptr;
-		    newptr->down = NULL;
-		    newptr->pos = NULL;
-		    newptr->stn = NULL;
 		    newptr->up = back_ptr;
 		    // FIXME: Or location of #Prefix, etc for it?
 		    newptr->filename = file.filename;
 		    newptr->line = file.line;
 		    newptr->column = fp.offset - file.lpos;
 
-		    newptr->min_export = newptr->max_export = 0;
 		    ptr = newptr;
 		} else {
 		    ptr->sflags |= sflag;

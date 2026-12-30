@@ -177,34 +177,22 @@ main(int argc, char **argv)
    msg_init(argv);
 
    pcs = osnew(settings);
-   pcs->next = NULL;
-   pcs->from_equals_to_is_only_a_warning = false;
+   *pcs = (settings){0};
    pcs->Translate = ((short*) osmalloc(sizeof(short) * 257)) + 1;
-   pcs->meta = NULL;
-   pcs->proj_str = NULL;
    pcs->declination = HUGE_REAL;
    pcs->convergence = HUGE_REAL;
    pcs->input_convergence = HUGE_REAL;
-   pcs->dec_filename = NULL;
-   pcs->dec_line = 0;
-   pcs->dec_context = NULL;
    pcs->dec_lat = HUGE_VAL;
    pcs->dec_lon = HUGE_VAL;
    pcs->dec_alt = HUGE_VAL;
    pcs->min_declination = HUGE_VAL;
    pcs->max_declination = -HUGE_VAL;
    pcs->cartesian_north = TRUE_NORTH;
-   pcs->cartesian_rotation = 0.0;
 
    /* Set up root of prefix hierarchy */
    root = osnew(prefix);
-   root->up = root->right = root->down = NULL;
-   root->stn = NULL;
-   root->pos = NULL;
-   root->ident.p = NULL;
-   root->min_export = root->max_export = 0;
+   *root = (prefix){};
    root->sflags = BIT(SFLAGS_SURVEY);
-   root->filename = NULL;
 
    nosurveyhead = NULL;
 

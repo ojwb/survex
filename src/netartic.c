@@ -209,7 +209,7 @@ articulate(void)
     // unfixed stations).
     unsigned long stack_size = 0;
     for (node *stn = stnlist; stn; stn = stn->next) {
-	stn->colour = 0;
+	SVX_ASSERT(stn->colour == 0);
 	stack_size++;
     }
 
