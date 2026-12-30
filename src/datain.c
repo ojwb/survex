@@ -2049,7 +2049,7 @@ read_walls_distance(bool f_optional, real default_units, bool comma_ok)
 	// Only one letter is allowed here.
 	if (s_str(&uctoken)[1] != '\0') {
 	    compile_diagnostic(DIAG_ERR|DIAG_TOKEN,
-			       /*Expecting “%s”*/103, "I");
+			       /*Expecting “%s”*/497, "I");
 	    // Skip past rest of this field to try to reduce error avalanche.
 	    while (!isBlank(ch) && !isEol(ch)) nextch();
 	    return 0.0;

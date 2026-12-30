@@ -59,6 +59,12 @@ wb_read.srv:19:19: error: Expecting numeric field, found ""
 wb_read.srv:20:17: error: Expecting numeric field, found "."
  a t i11.9 12:30:. 0:0.
                  ^
+wb_read.srv:21:5: error: Expecting "I"
+ a u in11 000 0
+     ^~
+wb_read.srv:22:5: error: Expecting "I"
+ a v inch11 000 0
+     ^~~~
 wb_read.srv:2:1: info: Survey has no fixed points. Therefore I've fixed a at (0,0,0)
 
 Removing trailing traverses...
@@ -75,7 +81,7 @@ Calculating trailing traverses...
 
 Calculating statistics...
 
-Survey contains 14 survey stations, joined by 13 legs.
+Survey contains 16 survey stations, joined by 15 legs.
 There are 0 loops.
 Total length of survey legs =   68.45m (  68.45m adjusted)
 Total plan length of survey legs =   46.66m
@@ -84,4 +90,4 @@ Vertical range = 19.88m (from f at 9.88m to j at -10.00m)
 North-South range = 18.31m (from d at 9.81m to l at -8.50m)
 East-West range = 7.05m (from p at 2.08m to l at -4.98m)
 
-There were 6 warning(s) and 14 error(s) - no output files produced.
+There were 6 warning(s) and 16 error(s) - no output files produced.
