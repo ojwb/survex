@@ -2071,7 +2071,7 @@ msgstr ""
 
 #. TRANSLATORS: error from:
 #.
-#. *data normal from to tape compass clino newline
+#. *data normal station newline
 #: ../src/commands.c:1819
 #: n:223
 msgid "NEWLINE can’t be the last reading"

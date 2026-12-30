@@ -1612,7 +1612,7 @@ msgstr "Expecting quadrant bearing, found “%s”"
 #. TRANSLATORS: Walls allows explicit units of inches with the
 #. syntax i5.5 or -i6, but the number must be strictly < 12.
 #: ../src/datain.c:1985
-#: n:585
+#: n:545
 msgid "Measurement in inches must be < 12"
 msgstr "Measurement in inches must be < 12"
 
@@ -2069,7 +2069,7 @@ msgstr "NEWLINE can’t be the first reading"
 
 #. TRANSLATORS: error from:
 #.
-#. *data normal from to tape compass clino newline
+#. *data normal station newline
 #: ../src/commands.c:1819
 #: n:223
 msgid "NEWLINE can’t be the last reading"
@@ -3020,7 +3020,7 @@ msgstr "″"
 #. If there should be a space between the number and this, include
 #. one in the translation.
 #: ../src/gfxcore.cc:1177
-#: n:584
+#: n:544
 #, c-format
 msgid "σ"
 msgstr "σ"
@@ -3814,7 +3814,7 @@ msgstr "Interpreting “,” as separating readings but may be intended as a dec
 #. TRANSLATORS: "Walls" is David McKenzie's cave surveying package,
 #. so should not be translated.
 #: ../src/datain.c:5748
-#: n:581
+#: n:541
 #, c-format
 msgid "Instrument and target heights currently ignored with Walls option combination “TAPE=%s” and “ORDER=%s”"
 msgstr "Instrument and target heights currently ignored with Walls option combination “TAPE=%s” and “ORDER=%s”"
@@ -3822,7 +3822,7 @@ msgstr "Instrument and target heights currently ignored with Walls option combin
 #. TRANSLATORS: "Walls" is David McKenzie's cave surveying package,
 #. so should not be translated.
 #: ../src/datain.c:2500
-#: n:582
+#: n:542
 #, c-format
 msgid "Ignoring unsupported Walls option “%s”"
 msgstr "Ignoring unsupported Walls option “%s”"
@@ -3830,7 +3830,7 @@ msgstr "Ignoring unsupported Walls option “%s”"
 #. TRANSLATORS: "Walls" is David McKenzie's cave surveying package,
 #. so should not be translated.
 #: ../src/datain.c:2694
-#: n:583
+#: n:543
 #, c-format
 msgid "Value can not be negative"
 msgstr "Value can not be negative"

@@ -371,7 +371,7 @@ void AvenTreeCtrl::OnMenu(wxTreeEvent& e)
     } else if (data->IsStation()) {
 	// Station: name is data->GetLabel()->GetText()
 	wxMenu menu;
-        // TRANSLATORS: Menu item in right-click menu in survey tree.
+	// TRANSLATORS: Menu item in right-click menu in survey tree.
 	menu.Append(wxID_FIND, wmsg(/*Find*/332));
 	PopupMenu(&menu);
     } else if (ItemHasChildren(menu_item)) {
@@ -386,10 +386,10 @@ void AvenTreeCtrl::OnMenu(wxTreeEvent& e)
 	menu.AppendSeparator();
 	//menu.Append(menu_SURVEY_HIDE, wmsg(/*&Hide*/407));
 	menu.Append(menu_SURVEY_SHOW, wmsg(/*&Show*/409));
-        // TRANSLATORS: Menu item for Aven's survey tree.  Bring up the menu
-        // on a survey in the tree and select this and all the other surveys
-        // at the same level will be hidden, leaving only the chosen survey
-        // showing.
+	// TRANSLATORS: Menu item for Aven's survey tree.  Bring up the menu
+	// on a survey in the tree and select this and all the other surveys
+	// at the same level will be hidden, leaving only the chosen survey
+	// showing.
 	//menu.Append(menu_SURVEY_HIDE_SIBLINGS, wmsg(/*Hide si&blings*/388));
 	switch (GetItemState(menu_item)) {
 	    case STATE_ON: // Currently shown.
@@ -407,6 +407,7 @@ void AvenTreeCtrl::OnMenu(wxTreeEvent& e)
 		break;
 #endif
 	}
+	// TRANSLATORS: Menu item in right-click menu in survey tree.
 	menu.Append(wxID_FIND, wmsg(/*Find*/332));
 	PopupMenu(&menu);
     } else {
