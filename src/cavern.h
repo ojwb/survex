@@ -274,6 +274,7 @@ typedef struct {
    // reverse leg back from `to`.
    unsigned char reverse;
    // These are "internal" flag bits (details where defined below):
+   // bit 3: FLAG_EQUATE
    // bit 4: FLAG_FAKE
    // bit 5: FLAG_ARTICULATION
    // bit 6: FLAG_REPLACEMENTLEG
@@ -289,15 +290,28 @@ typedef struct {
 
 // Set for the forward direction of the leg (which has the leg data).
 #define FLAG_DATAHERE 0x80
+
 // Set if this leg was created by a network reduction replacement.
 // Set for both forward and reverse legs.
 #define FLAG_REPLACEMENTLEG 0x40
+
 // Set if this leg is an articulating leg (i.e. carries no error).
 // Set for both forward and reverse legs.
 #define FLAG_ARTICULATION 0x20
-// Set if this leg is an equate or the leg used to implement a `*fix`
-// with SDs.  Only set for the forward leg currently.
-#define FLAG_FAKE 0x10 /* an equate or leg inside an sdfix */
+
+// Set on the legs which equate nodes which represent the same station (a
+// station with more than 3 legs is split into multiple "nodes", each of which
+// have 3 legs and connected with equating legs).
+//
+// Also set if this is a leg used to implement a `*fix` with SDs.
+//
+// Only set for the forward leg currently.
+#define FLAG_FAKE 0x10
+
+// Set for equating legs from `*equate` or inferred from zero length (but
+// not for the legs which equate nodes which represent the same station).
+// Only set for the forward leg currently.
+#define FLAG_EQUATE 0x08
 
 /* forward leg - deltas & vars stored here */
 typedef struct Link {

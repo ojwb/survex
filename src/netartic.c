@@ -24,6 +24,8 @@
 
 #include <config.h>
 
+#include "commands.h"
+#include "datain.h"
 #include "debug.h"
 #include "cavern.h"
 #include "filename.h"
@@ -38,93 +40,38 @@
 #include "out.h"
 
 static void
-handle_dangling_components(unsigned long stack_size, unsigned char *dirn_stack)
+handle_dangling_components(unsigned long stack_size, unsigned char **p_dirn_stack)
 {
+    unsigned char *dirn_stack = *p_dirn_stack;
+
+    int length_units = get_length_units(Q_LENGTH);
+    const char * units = get_units_string(length_units);
+    real length_factor = 1.0 / get_units_factor(length_units);
+
     /* TRANSLATORS: At the end of processing (or if a *SOLVE command is used)
      * cavern will issue this warning if there are any sections of the survey
-     * network which are hanging. */
-    warning(/*Survey not all connected to fixed stations*/45);
-    bool fNotAttached = false;
+     * network which are not connected to a fixed point. */
+    information(/*Survey not all connected to fixed stations*/45);
 
-    // Any stations still in stnlist are unreachable from fixed points
-    // which means we have one or more hanging surveys.  Since Survex
+    // Any stations still in stnlist are unreachable from fixed points which
+    // means we have one or more unconnected survey components.  Since Survex
     // 1.4.10 we warn about these and then ignore them.
     //
-    // We need to include hanging surveys in the count of connected
-    // components so that the loop count is correct, and we want to
-    // only report one representative station per hanging component.
-    // To do this we report a station from stnlist and then walk the
-    // hanging survey network from that station, visiting unvisited
-    // stations and removing them from stnlist.  Each time we need to start
-    // a new walk is a new component.
+    // We pick a station from stnlist (which now only contains stations
+    // which aren't connected to a fixed point) and then walk the survey
+    // network from that station, visiting unvisited stations and removing them
+    // from stnlist.  Once we've visited the whole of a component we undo the
+    // network simplifications for just that component and report it.  This
+    // process is repeated until stnlist is empty.
+    //
+    // We want to give the user enough information to be able to find and
+    // resolve the dangling survey(s).  Listing all the stations in each
+    // dangling component could easily drown them in information, so we count
+    // the number of stations and legs, and tally up the length and report
+    // those along with the name of one station in each component along
+    // location in the survey data where it is referenced.
     while (stnlist) {
-	++cComponents;
-
 	node *stn = stnlist;
-	prefix *name_to_report = NULL;
-	// We want to report a real station, so skip over anonymous
-	// stations and invented stations (e.g. from delta-star
-	// transforms).
-	while (TSTBIT(stn->name->sflags, SFLAGS_ANON) ||
-	       !stn->name->filename) {
-	    stn = stn->next;
-	    if (!stn) {
-		// There aren't any named stations in the reduced network,
-		// so we rescan to try to find an anonymous station.
-		stn = stnlist;
-		while (stn && !stn->name->filename) {
-		    stn = stn->next;
-		}
-		if (stn) {
-		    // This is an anonymous station so find the
-		    // neighbouring station in the unreduced network and
-		    // report that instead as a named station will mean
-		    // more to the user trying to understand where the
-		    // problem is.
-		    //
-		    // There should always be such a station, but if there
-		    // isn't or we fail to find it, we'll report the file
-		    // and line number which is still useful, e.g.
-		    //
-		    // foo.svx:16: info: anonymous station
-		    name_to_report = find_non_anon_stn(stn)->name;
-		}
-		break;
-	    }
-	}
-	if (!stn) {
-	    // The reduced network in stnlist only contains invented
-	    // stations (e.g. from delta-star transforms) - these have
-	    // no name and no location so these aren't useful to report.
-	    // Skip reporting a station and start walking from the head
-	    // of stnlist.
-	    //
-	    // In this situation we try to find a named station from
-	    // looking at the stacked delta-star reductions.
-	    // network or should we try to find a named neighbour?
-	    stn = stnlist;
-	    name_to_report = find_non_invented_stn(stn)->name;
-	}
-
-	if (!name_to_report) name_to_report = stn->name;
-
-	// If we somehow still only have an invented station, don't try
-	// to report it as it isn't useful.
-	if (name_to_report->filename) {
-	    if (!fNotAttached) {
-		fNotAttached = true;
-		/* TRANSLATORS: Here "station" is a survey station, not a
-		 * train station. */
-		puts(msg(/*The following survey stations are not attached to a fixed point:*/71));
-	    }
-	    printf("%s:%d: %s: ",
-		   name_to_report->filename,
-		   name_to_report->line,
-		   msg(/*info*/485));
-	    print_prefix(name_to_report);
-	    putnl();
-	}
-
 	int back = -1; // Dummy value that won't match a real direction.
 	unsigned long tos = 0;
 
@@ -161,6 +108,122 @@ uniter2:
 	}
 
 	if (tos > 0) goto uniter2;
+
+	// Reinstate the original network in this dangling component.
+	stn = replace_dangling_subnets(stn);
+	replace_dangling_travs();
+	replace_dangling_trailing_travs();
+
+	// Now we walk the component, counting the number of stations and legs,
+	// and tallying the length of the legs.  We also pick a suitable station
+	// to report to identify the component.
+	int station_count = 0;
+	int leg_count = 0;
+	real length = 0.0;
+	prefix *name_to_report = NULL;
+	if (!TSTBIT(stn->name->sflags, SFLAGS_ANON)) {
+	    name_to_report = stn->name;
+	} else {
+	    name_to_report = stn->leg[0]->l.to->name;
+	}
+
+	back = -1; // Dummy value that won't match a real direction.
+	tos = 0;
+
+iter3:
+	// Colour each station we visit so we know which we've already
+	// visited.
+	stn->colour = 2;
+	// Only count the first node for each station.
+	if (stn->name->stn == stn) {
+	    ++station_count;
+	}
+	for (int j = 0; j <= 2 && stn->leg[j]; j++) {
+	    // We don't check FLAG_EQUATE here, so we count equates as legs
+	    // (like cLegs currently does).
+	    linkfor *leg = stn->leg[j];
+	    if (data_here(leg) &&
+		!(leg->l.bits & (FLAG_REPLACEMENTLEG | FLAG_FAKE))) {
+		++leg_count;
+		length += sqrt(sqrd(leg->d[0]) +
+			       sqrd(leg->d[1]) +
+			       sqrd(leg->d[2]));
+	    }
+
+	    if (j == back) {
+		// Ignore the reverse of the leg we just took to get
+		// here.
+		continue;
+	    }
+
+	    node *to = stn->leg[j]->l.to;
+	    if (to->colour == 2) {
+		// Ignore station we already visited.
+		continue;
+	    }
+
+	    if (tos >= stack_size) {
+		stack_size *= 2;
+		dirn_stack = osrealloc(dirn_stack, stack_size);
+		*p_dirn_stack = dirn_stack;
+	    }
+	    dirn_stack[tos] = back;
+	    tos++;
+	    back = reverse_leg_dirn(stn->leg[j]);
+	    stn = to;
+	    goto iter3;
+uniter3:
+	    --tos;
+	    j = reverse_leg_dirn(stn->leg[back]);
+	    to = stn;
+	    stn = to->leg[back]->l.to;
+	    back = dirn_stack[tos];
+	}
+
+	if (tos > 0) goto uniter3;
+
+	char * station_name = sprint_prefix(name_to_report);
+	if (station_count < 2) {
+	    /* TRANSLATORS: This is used to report that we're ignoring a
+	     * survey station which is only connected to "nosurvey" legs.
+	     *
+	     * Here "station" is a survey station, not a train station.
+	     */
+	    compile_diagnostic_pfx(DIAG_WARN, name_to_report,
+				   /*Ignoring station %s*/547,
+				   station_name);
+	} else if (station_count == 2 && leg_count == 1) {
+	    /* TRANSLATORS: This is used to report that we're ignoring a chunk
+	     * of survey data which isn't connected to a fixed point.
+	     *
+	     * Here "station" is a survey station, not a train station.
+	     *
+	     * %.2f%s is replaced by e.g. "12.34m".
+	     */
+	    compile_diagnostic_pfx(DIAG_WARN, name_to_report,
+				   /*Ignoring station %s and 1 other, with %.2f%s of survey in 1 leg*/548,
+				   station_name,
+				   length * length_factor,
+				   units);
+	} else {
+	    /* TRANSLATORS: This is used to report that we're ignoring a chunk
+	     * of survey data which isn't connected to a fixed point.
+	     *
+	     * Here "station" is a survey station, not a train station.
+	     *
+	     * Each %d is replaced by an integer and %.2f%s by e.g. "12.34m".
+	     */
+	    compile_diagnostic_pfx(DIAG_WARN, name_to_report,
+				   /*Ignoring station %s and %d others, with %.2f%s of survey in %d legs*/546,
+				   station_name,
+				   station_count - 1,
+				   length * length_factor,
+				   units,
+				   leg_count);
+	}
+
+	cStns -= station_count;
+	cLegs -= leg_count;
     }
 }
 
@@ -450,11 +513,11 @@ articulate(void)
     }
 
 #ifdef DEBUG_ARTIC
-    printf("%ld components\n",cComponents);
+    printf("%ld components\n", cComponents);
 #endif
 
     if (stnlist) {
-	handle_dangling_components(stack_size, dirn_stack);
+	handle_dangling_components(stack_size, &dirn_stack);
     }
 
     free(dirn_stack);

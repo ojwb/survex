@@ -458,7 +458,7 @@ replace_travs(void)
       for (int i = 0; i <= 2; i++) {
 	 linkfor *leg = stn1->leg[i];
 	 if (leg && data_here(leg) &&
-	     !(leg->l.bits & (FLAG_REPLACEMENTLEG | FLAG_FAKE))) {
+	     !(leg->l.bits & (FLAG_REPLACEMENTLEG | FLAG_FAKE | FLAG_EQUATE))) {
 	    SVX_ASSERT(fixed(stn1));
 	    SVX_ASSERT(!fZeros(&leg->v));
 
@@ -550,10 +550,7 @@ replace_travs(void)
       printf("<%p>[%d]\n", stn2, j);
 #endif
 
-      if (!fixed(stn1)) {
-	  SVX_ASSERT(!fixed(stn2));
-	  goto skip_hanging_traverse;
-      }
+      SVX_ASSERT(fixed(stn1));
       SVX_ASSERT(fixed(stn2));
 
       /* calculate scaling factors for error distribution */
@@ -650,7 +647,7 @@ replace_travs(void)
 	    }
 	 }
 
-	 if (!(leg->l.bits & (FLAG_REPLACEMENTLEG | FLAG_FAKE))) {
+	 if (!(leg->l.bits & (FLAG_REPLACEMENTLEG | FLAG_FAKE | FLAG_EQUATE))) {
 	     if (TSTBIT(leg->l.flags, FLAGS_SURFACE)) {
 		stn1->name->sflags |= BIT(SFLAGS_SURFACE);
 		stn3->name->sflags |= BIT(SFLAGS_SURFACE);
@@ -726,7 +723,6 @@ replace_travs(void)
 	 err_stat(cLegsTrav, lenTrav, eTot, eTotTheo,
 		  hTot, hTotTheo, vTot, vTotTheo);
 
-skip_hanging_traverse:;
       stack *ptrOld = ptr;
       ptr = ptr->next;
       free(ptrOld);
@@ -783,10 +779,7 @@ replace_trailing_travs(void)
       linkfor *leg = ptrTrail->join1;
       leg = reverse_leg(leg);
       node *stn1 = leg->l.to;
-      if (!fixed(stn1)) {
-	  // This happens in a component which wasn't attached to fixed points.
-	  goto skip;
-      }
+      SVX_ASSERT(fixed(stn1));
       int i = reverse_leg_dirn(leg);
 #if PRINT_NETBITS
       printf(" Trailing trav ");
@@ -833,7 +826,7 @@ replace_trailing_travs(void)
 	 }
 
 	 add_stn_to_list(&fixedlist, stn2);
-	 if (!(leg->l.bits & (FLAG_REPLACEMENTLEG | FLAG_FAKE))) {
+	 if (!(leg->l.bits & (FLAG_REPLACEMENTLEG | FLAG_FAKE | FLAG_EQUATE))) {
 	     if (TSTBIT(leg->l.flags, FLAGS_SURFACE)) {
 		stn1->name->sflags |= BIT(SFLAGS_SURFACE);
 		stn2->name->sflags |= BIT(SFLAGS_SURFACE);
@@ -842,7 +835,7 @@ replace_trailing_travs(void)
 		stn2->name->sflags |= BIT(SFLAGS_UNDERGROUND);
 	     }
 	 }
-	 if (!(leg->l.bits & (FLAG_REPLACEMENTLEG | FLAG_FAKE))) {
+	 if (!(leg->l.bits & (FLAG_REPLACEMENTLEG | FLAG_FAKE | FLAG_EQUATE))) {
 	    SVX_ASSERT(!fZeros(&leg->v));
 	    if (leg->meta) {
 		pimg->days1 = leg->meta->days1;
@@ -863,7 +856,6 @@ replace_trailing_travs(void)
 	 i = j ^ 1; /* flip direction for other leg of 2 node */
       }
 
-skip:;
       stackTrail *ptrOld = ptrTrail;
       ptrTrail = ptrTrail->next;
       free(ptrOld);
@@ -989,7 +981,7 @@ skip_nosurvey:
 		  (BIT(FLAGS_DUPLICATE)|BIT(FLAGS_SPLAY)|
 		   BIT(FLAGS_SURFACE)))) {
 	       /* check not an equating leg, or one inside an sdfix point */
-	       if (!(leg->l.bits & (FLAG_REPLACEMENTLEG | FLAG_FAKE))) {
+	       if (!(leg->l.bits & (FLAG_REPLACEMENTLEG | FLAG_FAKE | FLAG_EQUATE))) {
 		  totadj += sqrt(sqrd(POS(stnB, 0) - POS(stn1, 0)) +
 				 sqrd(POS(stnB, 1) - POS(stn1, 1)) +
 				 sqrd(POS(stnB, 2) - POS(stn1, 2)));
@@ -1066,27 +1058,99 @@ write_passage_models(void)
    model = NULL;
 }
 
-node *
-find_non_anon_stn(node *stn)
+void
+replace_dangling_travs(void)
 {
-    if (TSTBIT(stn->name->sflags, SFLAGS_ANON)) {
-	/* An anonymous station must be at the end of a trailing traverse
-	 * (since the same anonymous station can't be referred to more
-	 * than once), and trailing traverses have been removed at this
-	 * point.
-	 *
-	 * However, we may remove a hanging trailing traverse back to an
-	 * anonymous station.  It's not helpful to fail to point to a
-	 * station in such a case so we look through the list of trailing
-	 * traverses to find the one which would reattach to this station
-	 * and report a station from that traverse instead.
-	 */
-	for (stackTrail* p = ptrTrail; p; p = p->next) {
-	    linkfor *leg = p->join1;
-	    if (reverse_leg(leg)->l.to == stn) {
-		return leg->l.to;
-	    }
-	}
-    }
-    return stn;
+   stack **p_ptr_prev_next = &ptr;
+   while (*p_ptr_prev_next) {
+      stack *p = *p_ptr_prev_next;
+
+      linkfor *leg = p->join1;
+      leg = reverse_leg(leg);
+      node *stn1 = leg->l.to;
+      if (stn1->colour <= 0) {
+	  p_ptr_prev_next = &(p->next);
+	  continue;
+      }
+
+      /* work out where traverse should be reconnected */
+      int i = reverse_leg_dirn(leg);
+
+      leg = p->join2;
+      leg = reverse_leg(leg);
+      node *stn2 = leg->l.to;
+      int j = reverse_leg_dirn(leg);
+
+#if PRINT_NETBITS
+      printf(" Trav ");
+      print_prefix(stn1->name);
+      printf("<%p>[%d]%s...%s", stn1, i, szLink, szLink);
+      print_prefix(stn2->name);
+      printf("<%p>[%d]\n", stn2, j);
+#endif
+
+      SVX_ASSERT(stn2->colour > 0);
+
+      free(stn1->leg[i]);
+      stn1->leg[i] = p->join1; /* put old link back in */
+
+      free(stn2->leg[j]);
+      stn2->leg[j] = p->join2; /* and the other end */
+
+      // Colour all the nodes in the traverse (necessary so we can find which
+      // trailing traverses are for this dangling component.
+      while (true) {
+	 // Get next node in traverse.
+	 node *stn3 = stn1->leg[i]->l.to;
+	 int k = reverse_leg_dirn(stn1->leg[i]);
+	 SVX_ASSERT2(stn3->leg[k]->l.to == stn1,
+		     "reverse leg doesn't reciprocate");
+
+	 if (stn3 == stn2 && k == j) {
+	     break;
+	 }
+
+	 stn3->colour = 1;
+
+	 i = k ^ 1; /* flip direction for other leg of 2 node */
+
+	 stn1 = stn3;
+      }
+
+      *p_ptr_prev_next = p->next;
+      free(p);
+   }
+}
+
+void
+replace_dangling_trailing_travs(void)
+{
+   stackTrail **p_ptr_prev_next = &ptrTrail;
+   while (*p_ptr_prev_next) {
+      stackTrail *p = *p_ptr_prev_next;
+
+      linkfor *leg = p->join1;
+      leg = reverse_leg(leg);
+      node *stn1 = leg->l.to;
+      if (stn1->colour <= 0) {
+	  p_ptr_prev_next = &(p->next);
+	  continue;
+      }
+
+      int i = reverse_leg_dirn(leg);
+      /* We may have swapped the links round when we removed the leg.  If
+       * we did then stn1->leg[i] will be in use.  The link we swapped
+       * with is the first free leg */
+      if (stn1->leg[i]) {
+	 /* j is the direction to swap with */
+	 int j = (stn1->leg[1]) ? 2 : 1;
+	 /* change the other direction of leg i to use leg j */
+	 reverse_leg(stn1->leg[i])->l.reverse = j;
+	 stn1->leg[j] = stn1->leg[i];
+      }
+      stn1->leg[i] = p->join1;
+
+      *p_ptr_prev_next = p->next;
+      free(p);
+   }
 }

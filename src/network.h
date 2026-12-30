@@ -20,6 +20,17 @@
 void remove_subnets(void);
 void replace_subnets(void);
 
+/* Replace subnets for stations in a dangling component.
+ *
+ * The dangling component is identified by non-zero node->colour.
+ *
+ * Returns a station in the component.  The caller passes in such
+ * a station (as stn_in_component).  If this is the invented station from a
+ * delta-star transformation, one of the real stations in the delta is chosen
+ * and returned.  Otherwise stn_in_component is returned.
+ */
+node *replace_dangling_subnets(node *stn_in_component);
+
 /* Try to find a non-invented station in the same component as stn.
  *
  * This hunts through the stacked delta-star transforms to find the

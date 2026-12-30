@@ -1,4 +1,4 @@
-; pos=no warn=1
+; pos=no warn=2
 *fix 1 0 0 0
 1 2  1 0 0
 

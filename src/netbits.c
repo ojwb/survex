@@ -1,6 +1,6 @@
 /* netbits.c
  * Miscellaneous primitive network routines for Survex
- * Copyright (C) 1992-2025 Olly Betts
+ * Copyright (C) 1992-2026 Olly Betts
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -177,6 +177,8 @@ add_stn_to_list(node **list, node *stn) {
 void
 remove_stn_from_list(node **list, node *stn) {
    SVX_ASSERT(list);
+   SVX_ASSERT(*list);
+   SVX_ASSERT(!(*list)->prev);
    SVX_ASSERT(stn);
 #if 0
    printf("remove_stn_from_list(%p, [%p] ", list, stn);
@@ -484,7 +486,7 @@ process_equate(prefix *name1, prefix *name2)
 #ifndef NO_COVARIANCES
 	      (real)0.0, (real)0.0, (real)0.0,
 #endif
-	      FLAG_FAKE);
+	      FLAG_EQUATE);
    }
 }
 

@@ -5,9 +5,8 @@ Removing trailing traverses...
 Concatenating traverses...
 
 Simplifying network...
-cavern: warning: Survey not all connected to fixed stations
-The following survey stations are not attached to a fixed point:
-nosurveyhanging.svx:6: info: test.1
+cavern: info: Survey not all connected to fixed stations
+nosurveyhanging.svx:6:1: warning: Ignoring station "test.1"
 
 Calculating network...
 
@@ -17,9 +16,8 @@ Calculating trailing traverses...
 
 Calculating statistics...
 
-Survey contains 2 survey stations, joined by 0 legs.
+Survey contains 1 survey station, joined by 0 legs.
 There are 0 loops.
-Survey has 2 connected components.
 Total length of survey legs =    0.00m (   0.00m adjusted)
 Total plan length of survey legs =    0.00m
 Total vertical length of survey legs =    0.00m

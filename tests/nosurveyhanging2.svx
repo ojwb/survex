@@ -1,4 +1,4 @@
-; pos=dump warn=1
+; pos=dump warn=2
 *begin
 *data nosurvey from to
 0 1

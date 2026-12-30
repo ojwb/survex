@@ -24,6 +24,7 @@
 #include <setjmp.h>
 #include <stdio.h> /* for FILE */
 
+#include "cavern.h"
 #include "message.h" /* for DIAG_WARN, etc */
 
 // We rely on implicit initialisation of this struct, so members will be

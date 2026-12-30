@@ -1,6 +1,6 @@
 /* network.c
  * Survex network reduction - find patterns and apply network reductions
- * Copyright (C) 1991-2002,2005,2024 Olly Betts
+ * Copyright (C) 1991-2002,2005,2024,2026 Olly Betts
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -739,6 +739,144 @@ skip:;
       reduction_stack = reduction_stack->next;
       free(ptrOld);
    }
+}
+
+extern node *
+replace_dangling_subnets(node *stn_in_component)
+{
+   node *stn2, *stn3, *stn4;
+   int dirn2, dirn3, dirn4;
+
+   /* help to catch bad accesses */
+   stn2 = stn3 = stn4 = NULL;
+   dirn2 = dirn3 = dirn4 = 0;
+
+   reduction **p_reduction_prev_next = &reduction_stack;
+   while (*p_reduction_prev_next) {
+      reduction *p = *p_reduction_prev_next;
+      /*  printf("replace_dangling_subnets() type %d\n", p->type);*/
+
+#if PRINT_NETBITS
+      printf("replace_dangling_subnets\n");
+      if (p->type == TYPE_LOLLIPOP) printf("islollipop\n");
+      if (p->type == TYPE_PARALLEL) printf("isparallel\n");
+      if (p->type == TYPE_DELTASTAR) printf("isdelta*\n");
+#endif
+
+      if (p->type != TYPE_DELTASTAR) {
+	 linkfor *leg;
+	 leg = p->join[0]; leg = reverse_leg(leg);
+	 stn3 = leg->l.to; dirn3 = reverse_leg_dirn(leg);
+	 leg = p->join[1]; leg = reverse_leg(leg);
+	 stn4 = leg->l.to; dirn4 = reverse_leg_dirn(leg);
+
+	 if (!stn3->colour || !stn4->colour) {
+	     SVX_ASSERT(!stn3->colour && !stn4->colour);
+	     goto skip;
+	 }
+	 SVX_ASSERT(data_here(stn3->leg[dirn3]));
+      }
+
+      if (p->type == TYPE_LOLLIPOP) {
+	 node *stn;
+
+	 stn2 = p->join[0]->l.to;
+	 dirn2 = reverse_leg_dirn(p->join[0]);
+
+	 stn2->colour = 1;
+	 dirn2 = (dirn2 + 2) % 3; /* point back at stn again */
+	 stn = stn2->leg[dirn2]->l.to;
+	 stn->colour = 1;
+
+	 free(stn3->leg[dirn3]);
+	 stn3->leg[dirn3] = p->join[0];
+	 free(stn4->leg[dirn4]);
+	 stn4->leg[dirn4] = p->join[1];
+      } else if (p->type == TYPE_PARALLEL) {
+	 /* parallel legs */
+	 node *stn;
+
+	 stn = p->join[0]->l.to;
+	 stn2 = p->join[1]->l.to;
+
+	 dirn2 = reverse_leg_dirn(p->join[1]);
+
+	 stn->colour = 1;
+	 stn2->colour = 1;
+#if 0
+	 printf("Replacing parallel with stn...stn4 = \n");
+	 print_prefix(stn->name); putnl();
+	 print_prefix(stn2->name); putnl();
+	 print_prefix(stn3->name); putnl();
+	 print_prefix(stn4->name); putnl();
+#endif
+
+	 free(stn3->leg[dirn3]);
+	 stn3->leg[dirn3] = p->join[0];
+	 free(stn4->leg[dirn4]);
+	 stn4->leg[dirn4] = p->join[1];
+      } else if (p->type == TYPE_DELTASTAR) {
+	 node *stnZ;
+	 node *stn[3];
+	 int dirn[3];
+	 int i;
+	 linkfor *leg;
+
+	 /* work out ends as we don't bother stacking them */
+	 leg = reverse_leg(p->join[0]);
+	 stn[0] = leg->l.to;
+	 dirn[0] = reverse_leg_dirn(leg);
+	 stnZ = stn[0]->leg[dirn[0]]->l.to;
+	 if (!stnZ->colour) {
+	    SVX_ASSERT(!stn[0]->colour);
+	    goto skip;
+	 }
+	 stn[1] = stnZ->leg[1]->l.to;
+	 dirn[1] = reverse_leg_dirn(stnZ->leg[1]);
+	 stn[2] = stnZ->leg[2]->l.to;
+	 dirn[2] = reverse_leg_dirn(stnZ->leg[2]);
+	 /*print_prefix(stnZ->name);printf(" %p\n",(void*)stnZ);*/
+
+	 for (i = 0; i < 3; i++) {
+	    SVX_ASSERT2(stn[i]->colour, "stn not coloured for D*");
+
+	    leg = stn[i]->leg[dirn[i]];
+
+	    SVX_ASSERT2(data_here(leg), "data not on leg for D*");
+	    SVX_ASSERT2(leg->l.to == stnZ, "bad sub-network for D*");
+
+	    stn2 = p->join[i]->l.to;
+	    stn2->colour = 1;
+
+	    free(leg);
+	    stn[i]->leg[dirn[i]] = p->join[i];
+	    free(stnZ->leg[i]);
+	    stnZ->leg[i] = NULL;
+	 }
+	 if (stn_in_component == stnZ) {
+	     stn_in_component = stn2;
+	 }
+	 if (stnZ->colour <= 0) {
+	     remove_stn_from_list(&stnlist, stnZ);
+	     free(stnZ->name);
+	     free(stnZ);
+	 } else {
+	     stnZ->colour = 1;
+	 }
+      } else {
+	 BUG("p has unknown type");
+      }
+
+      *p_reduction_prev_next = p->next;
+      free(p);
+
+      if (false) {
+    skip:
+	  p_reduction_prev_next = &(p->next);
+      }
+   }
+
+   return stn_in_component;
 }
 
 node *

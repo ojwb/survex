@@ -598,7 +598,7 @@ msgstr "Nombre de archivo “%s” referido a un directorio"
 
 #. TRANSLATORS: At the end of processing (or if a *SOLVE command is used)
 #. cavern will issue this warning if there are any sections of the survey
-#. network which are hanging.
+#. network which are not connected to a fixed point.
 #: ../src/netartic.c:342
 #: n:45
 msgid "Survey not all connected to fixed stations"
@@ -854,6 +854,40 @@ msgstr "La estacioón “%s” solo ha sido referenciada una vez, con un nombre 
 #: n:71
 msgid "The following survey stations are not attached to a fixed point:"
 msgstr "Las siguientes estaciones no están conectadas a un punto fijo:"
+
+#. TRANSLATORS: This is used to report that we're ignoring a chunk
+#. of survey data which isn't connected to a fixed point.
+#.
+#. Here "station" is a survey station, not a train station.
+#.
+#. Each %d is replaced by an integer and %.2f%s by e.g. "12.34m".
+#: ../src/netartic.c:195
+#: n:546
+#, c-format
+msgid "Ignoring station “%s” and %d others, with %.2f%s of survey in %d legs"
+msgstr ""
+
+#. TRANSLATORS: This is used to report that we're ignoring a chunk
+#. of survey data which isn't connected to a fixed point.
+#.
+#. Here "station" is a survey station, not a train station.
+#.
+#. %.2f%s is replaced by e.g. "12.34m".
+#: ../src/netartic.c:195
+#: n:548
+#, c-format
+msgid "Ignoring station “%s” and 1 other, with %.2f%s of survey in 1 leg"
+msgstr ""
+
+#. TRANSLATORS: This is used to report that we're ignoring a
+#. survey station which is only connected to "nosurvey" legs.
+#.
+#. Here "station" is a survey station, not a train station.
+#: ../src/netartic.c:208
+#: n:547
+#, c-format
+msgid "Ignoring station “%s”"
+msgstr ""
 
 #: ../src/netskel.c:133
 #: n:72

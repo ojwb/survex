@@ -17,6 +17,7 @@
  * <https://www.gnu.org/licenses/>.
  */
 
+#include "cavern.h"
 #include "str.h"
 
 /* Fix station if not already fixed.
