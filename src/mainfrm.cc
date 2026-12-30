@@ -735,6 +735,16 @@ MainFrm::MainFrm(const wxString& title, const wxPoint& pos, const wxSize& size) 
     SetSize(-1, -1, x, y);
 #endif
 
+#if wxCHECK_VERSION(3,4,0)
+    // Let controls take key presses in preference to treating them as accelerators.
+    // This is important for aven since we have bare letters as accelerators (e.g.
+    // `P` for plan), and without this you can't type a `P` in the search box).
+    // In wx 3.2.x, the control gets preference (at least in wxGTK).
+    Bind(wxEVT_ACCELERATOR_KEY, [](wxAcceleratorKeyEvent& event) {
+        event.Skip();
+    });
+#endif
+
 #if wxUSE_DRAG_AND_DROP
     SetDropTarget(new DnDFile(this));
 #endif
