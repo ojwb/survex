@@ -1,7 +1,7 @@
 /* netskel.c
  * Survex network reduction - remove trailing traverses and concatenate
  * traverses between junctions
- * Copyright (C) 1991-2026 Olly Betts
+ * Copyright (C) 1991-2027 Olly Betts
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -132,10 +132,18 @@ solve_network(void)
       compile_diagnostic_pfx(DIAG_INFO, stn_to_fix->name,
 			     /*Survey has no fixed points. Therefore I’ve fixed %s at (0,0,0)*/72,
 			     sprint_prefix(stn_to_fix->name));
-      static const double origin[3] = { 0.0, 0.0, 0.0 };
-      fix_station(stn_to_fix->name, origin, -1);
-      // We should not set the FIXED flag for the invented fix though.
-      stn_to_fix->name->sflags &= ~BIT(SFLAGS_FIXED);
+
+      prefix *fix_name = stn_to_fix->name;
+      fix_name->filename = file.filename;
+      fix_name->line = file.line;
+      fix_name->column = 0;
+      // We don't set the FIXED flag for the invented fix.
+
+      POS(stn_to_fix, 0) = 0.0;
+      POS(stn_to_fix, 1) = 0.0;
+      POS(stn_to_fix, 2) = 0.0;
+
+      move_to_fixedlist(stn_to_fix);
    }
 
    ++cSolves;

@@ -1,6 +1,6 @@
 /* commands.c
  * Code for directives
- * Copyright (C) 1991-2025 Olly Betts
+ * Copyright (C) 1991-2027 Olly Betts
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -43,8 +43,8 @@
 #include "readval.h"
 #include "str.h"
 
-static void
-move_to_fixedlist(node *stn, int ignore_dirn)
+void
+move_to_fixedlist_(node *stn, int ignore_dirn)
 {
     remove_stn_from_list(&stnlist, stn);
     add_stn_to_list(&fixedlist, stn);
@@ -55,24 +55,77 @@ move_to_fixedlist(node *stn, int ignore_dirn)
 	if (!leg) break;
 	node *to = leg->l.to;
 	if (to->name->pos == p) {
-	    move_to_fixedlist(to, reverse_leg_dirn(leg));
+	    move_to_fixedlist_(to, reverse_leg_dirn(leg));
 	}
     }
 }
 
-int fix_station(prefix *fix_name, const double* coords, long offset) {
+void
+fix_station(prefix *fix_name,
+	    const double* coords,
+	    long offset,
+	    filepos *fp_stn,
+	    int diag_type,
+	    int diag_context)
+{
     bool new_stn = (fix_name->stn == NULL &&
 		    !TSTBIT(fix_name->sflags, SFLAGS_SOLVED));
-    fix_name->sflags |= BIT(SFLAGS_FIXED);
     node *stn = StnFromPfx(fix_name);
+    int result = 0;
     if (fixed(stn)) {
 	if (coords[0] != POS(stn, 0) ||
 	    coords[1] != POS(stn, 1) ||
 	    coords[2] != POS(stn, 2)) {
-	    return -1;
+	    result = -1;
+	} else {
+	    result = 1;
 	}
-	return 1;
     }
+
+    if (result && fp_stn) {
+	filepos fp;
+	get_pos(&fp);
+	set_pos(fp_stn);
+	if (result < 0) {
+	    /* TRANSLATORS: *fix a 1 2 3 / *fix a 4 5 6 */
+	    compile_diagnostic(diag_type|diag_context,
+			       /*Station already fixed*/549);
+	} else {
+	    /* TRANSLATORS: *fix a 1 2 3 / *fix a 1 2 3 */
+	    compile_diagnostic(DIAG_WARN|diag_context,
+			       /*Station already fixed at the same coordinates*/55);
+	}
+	if (TSTBIT(fix_name->sflags, SFLAGS_FIXED)) {
+	    compile_diagnostic_pfx(DIAG_INFO, fix_name,
+				   /*Previously fixed here*/551);
+	} else {
+	    compile_diagnostic_pfx(DIAG_INFO, fix_name,
+				   /*Previously equated to a fixed point here*/550);
+	}
+	set_pos(&fp);
+    }
+
+    if (result < 0) {
+	// Don't set SFLAGS_FIXED in this case - we're effectively
+	// discarding this fix so we should preserve whether the
+	// point is fixed explicitly or by being equated to a fixed
+	// point.
+	return;
+    }
+
+    if (result && TSTBIT(fix_name->sflags, SFLAGS_FIXED)) {
+	return;
+    }
+
+    // Make the station's file:line location reflect where it was fixed.  If
+    // a station is equated to a fixed point then fixed explicitly at the same
+    // coordinates, we update to mark it as explicitly fixed at the second
+    // location.
+    fix_name->sflags |= BIT(SFLAGS_FIXED);
+    fix_name->filename = file.filename;
+    fix_name->line = file.line;
+    fix_name->column = offset >= 0 ? offset - file.lpos : 0;
+    if (result) return;
 
     POS(stn, 0) = coords[0];
     POS(stn, 1) = coords[1];
@@ -82,14 +135,8 @@ int fix_station(prefix *fix_name, const double* coords, long offset) {
 	remove_stn_from_list(&stnlist, stn);
 	add_stn_to_list(&fixedlist, stn);
     } else {
-	move_to_fixedlist(stn, -1);
+	move_to_fixedlist(stn);
     }
-
-    // Make the station's file:line location reflect where it was fixed.
-    fix_name->filename = file.filename;
-    fix_name->line = file.line;
-    fix_name->column = offset >= 0 ? offset - file.lpos : 0;
-    return 0;
 }
 
 void fix_station_with_variance(prefix *fix_name, const double* coords,
@@ -1313,25 +1360,11 @@ cmd_fix(void)
       first_fix_line = file.line;
    }
 
-   int fix_result = fix_station(fix_name, coord.v, fp_stn.offset);
+   fix_station(fix_name, coord.v, fp_stn.offset, &fp_stn, DIAG_ERR, DIAG_WORD);
    if (reference) {
        // `*fix reference` so suppress "unused fixed point" warning.
        fix_name->sflags |= BIT(SFLAGS_USED);
    }
-   if (fix_result == 0) {
-      return;
-   }
-
-   get_pos(&fp);
-   set_pos(&fp_stn);
-   if (fix_result < 0) {
-       compile_diagnostic(DIAG_ERR|DIAG_WORD, /*Station already fixed or equated to a fixed point*/46);
-   } else {
-       /* TRANSLATORS: *fix a 1 2 3 / *fix a 1 2 3 */
-       compile_diagnostic(DIAG_WARN|DIAG_WORD, /*Station already fixed at the same coordinates*/55);
-   }
-   compile_diagnostic_pfx(DIAG_INFO, fix_name, /*Previously fixed or equated here*/493);
-   set_pos(&fp);
 }
 
 static void

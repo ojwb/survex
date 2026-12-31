@@ -604,18 +604,22 @@ msgstr "文件名“%s”引用了目录"
 msgid "Survey not all connected to fixed stations"
 msgstr "测量并非全部连接到固定站"
 
-#: ../src/commands.c:1336
-#: ../src/datain.c:958
-#: ../src/datain.c:2726
 #: n:46
 msgid "Station already fixed or equated to a fixed point"
 msgstr "站已经固定或等同到一个固定点"
 
-#: ../src/commands.c:1341
-#: ../src/datain.c:963
-#: ../src/datain.c:2730
 #: n:493
 msgid "Previously fixed or equated here"
+msgstr ""
+
+#: ../src/commands.c:103
+#: n:550
+msgid "Previously equated to a fixed point here"
+msgstr ""
+
+#: ../src/commands.c:100
+#: n:551
+msgid "Previously fixed here"
 msgstr ""
 
 #: ../src/cavern.c:312
@@ -678,10 +682,14 @@ msgstr "等同两个相等的固定点：“%s”和“%s”"
 msgid "FIX command with no coordinates - fixing at (0,0,0)"
 msgstr "FIX命令没有坐标—固定在 (0,0,0)"
 
+#. TRANSLATORS: *fix a 1 2 3 / *fix a 4 5 6
+#: ../src/commands.c:92
+#: n:549
+msgid "Station already fixed"
+msgstr "站已经固定"
+
 #. TRANSLATORS: *fix a 1 2 3 / *fix a 1 2 3
-#: ../src/commands.c:1339
-#: ../src/datain.c:960
-#: ../src/datain.c:2728
+#: ../src/commands.c:96
 #: n:55
 msgid "Station already fixed at the same coordinates"
 msgstr "站已经固定在同一坐标"

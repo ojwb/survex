@@ -1,6 +1,6 @@
 /* datain.c
  * Reads in survey files, dealing with special characters, keywords & data
- * Copyright (C) 1991-2026 Olly Betts
+ * Copyright (C) 1991-2027 Olly Betts
  * Copyright (C) 2004 Simeon Warner
  *
  * This program is free software; you can redistribute it and/or modify
@@ -1074,8 +1074,7 @@ data_file_compass_mak(void)
 			  // Compass treats these fixed points as entrances
 			  // ("distance from entrance" in a .DAT file counts
 			  // from 0.0 at these points) so we do too.
-			  name->sflags |= BIT(SFLAGS_FIXED) |
-					  BIT(SFLAGS_ENTRANCE);
+			  name->sflags |= BIT(SFLAGS_ENTRANCE);
 			  nextch_mak();
 			  if (ch == 'F' || ch == 'f') {
 			      in_feet = true;
@@ -1106,23 +1105,18 @@ data_file_compass_mak(void)
 			      coords[1] *= METRES_PER_FOOT;
 			      coords[2] *= METRES_PER_FOOT;
 			  }
-			  int fix_result = fix_station(name, coords, name_offset);
-			  if (fix_result) {
-			      filepos fp;
-			      get_pos(&fp);
-			      set_pos(&fp_name_end);
-			      int name_len = fp_name_end.offset - name_offset;
-			      if (fix_result < 0) {
-				  // Compass quietly allows this so make it a warning not an error.
-				  compile_diagnostic(DIAG_WARN|DIAG_WIDTH(name_len),
-						     /*Station already fixed or equated to a fixed point*/46);
-			      } else {
-				  compile_diagnostic(DIAG_WARN|DIAG_WIDTH(name_len),
-						     /*Station already fixed at the same coordinates*/55);
-			      }
-			      compile_diagnostic_pfx(DIAG_INFO, name, /*Previously fixed or equated here*/493);
-			      set_pos(&fp);
-			  }
+
+			  // Compass quietly allows fixing a station again with
+			  // different coordinates, so we issue a warning not
+			  // an error.
+			  int name_len = fp_name_end.offset - name_offset;
+			  fix_station(name,
+				      coords,
+				      name_offset,
+				      &fp_name_end,
+				      DIAG_WARN,
+				      DIAG_WIDTH(name_len));
+
 			  while (ch != ']' && ch != EOF) nextch_mak();
 			  if (ch == ']') {
 			      nextch_mak();
@@ -3427,23 +3421,14 @@ next_line:
 	    name->sflags |= fix_station_flags;
 
 	    if (var_xy == 0.0 && var_z == 0.0) {
-		// Exact fix.
-		int fix_result = fix_station(name, coords, fp_stn.offset);
-		if (fix_result) {
-		    filepos fp;
-		    get_pos(&fp);
-		    set_pos(&fp_stn);
-		    if (fix_result < 0) {
-			// The equivalent of this is an error for .svx files,
-			// but Walls explicitly documents that a repeated exact
-			// fix warns and uses the coordinates of the first fix.
-			compile_diagnostic(DIAG_WARN|DIAG_WORD, /*Station already fixed or equated to a fixed point*/46);
-		    } else {
-			compile_diagnostic(DIAG_WARN|DIAG_WORD, /*Station already fixed at the same coordinates*/55);
-		    }
-		    compile_diagnostic_pfx(DIAG_INFO, name, /*Previously fixed or equated here*/493);
-		    set_pos(&fp);
-		}
+		// Exact fix.  Walls explicitly documents that a repeated exact
+		// fix warns and uses the coordinates of the first fix.
+		fix_station(name,
+			    coords,
+			    fp_stn.offset,
+			    &fp_stn,
+			    DIAG_WARN,
+			    DIAG_WORD);
 		break;
 	    }
 

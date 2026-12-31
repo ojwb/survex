@@ -606,18 +606,22 @@ msgstr ""
 msgid "Survey not all connected to fixed stations"
 msgstr ""
 
-#: ../src/commands.c:1336
-#: ../src/datain.c:958
-#: ../src/datain.c:2726
 #: n:46
 msgid "Station already fixed or equated to a fixed point"
 msgstr ""
 
-#: ../src/commands.c:1341
-#: ../src/datain.c:963
-#: ../src/datain.c:2730
 #: n:493
 msgid "Previously fixed or equated here"
+msgstr ""
+
+#: ../src/commands.c:103
+#: n:550
+msgid "Previously equated to a fixed point here"
+msgstr ""
+
+#: ../src/commands.c:100
+#: n:551
+msgid "Previously fixed here"
 msgstr ""
 
 #: ../src/cavern.c:312
@@ -680,10 +684,14 @@ msgstr ""
 msgid "FIX command with no coordinates - fixing at (0,0,0)"
 msgstr ""
 
+#. TRANSLATORS: *fix a 1 2 3 / *fix a 4 5 6
+#: ../src/commands.c:92
+#: n:549
+msgid "Station already fixed"
+msgstr ""
+
 #. TRANSLATORS: *fix a 1 2 3 / *fix a 1 2 3
-#: ../src/commands.c:1339
-#: ../src/datain.c:960
-#: ../src/datain.c:2728
+#: ../src/commands.c:96
 #: n:55
 msgid "Station already fixed at the same coordinates"
 msgstr ""

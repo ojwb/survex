@@ -1,6 +1,6 @@
 /* commands.h
  * Header file for code for directives
- * Copyright (C) 1994-2024 Olly Betts
+ * Copyright (C) 1994-2027 Olly Betts
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -18,19 +18,27 @@
  */
 
 #include "cavern.h"
+#include "datain.h"
 #include "str.h"
 
 /* Fix station if not already fixed.
  *
- * stn_offset gives column info - it should be the file offset (offset member
- * of a filepos) or -1 for no column info.
- *
- * Returns:
- *  0 if not already fixed
- *  1 if already fixed at the same coordinates
- * -1 if already fixed but at different coordinates
+ * fix_name: Name of the station to fix.
+ * coords: Coordinates to fix at.
+ * offset: Gives column info for fix_name.
+ * fp_stn: Location for reporting diagnostic.
+ * diag_type: Type of diagnostic for refixing at different coordinates.
+ *	      This is DIAG_ERR for native .svx data, but DIAG_WARN for
+ *	      some other formats (e.g. Compass and Walls don't give an
+ *	      error for this situation).
+ * diag_context: Context for diagnostics (e.g. DIAG_WORD, DIAG_WIDTH(n)).
  */
-int fix_station(prefix *fix_name, const double* coords, long stn_offset);
+void fix_station(prefix *fix_name,
+		 const double* coords,
+		 long offset,
+		 filepos *fp_stn,
+		 int diag_type,
+		 int diag_context);
 
 /* Fix station with variance.
  *
@@ -42,6 +50,10 @@ void fix_station_with_variance(prefix *fix_name, const double* coords,
 			       real cxy, real cyz, real cza
 #endif
 			      );
+
+// Move all nodes making up a station from stnlist to fixedlist.
+#define move_to_fixedlist(S) move_to_fixedlist_(S, -1)
+void move_to_fixedlist_(node *stn, int ignore_dirn);
 
 int get_length_units(int quantity);
 int get_angle_units(int quantity);
