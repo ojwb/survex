@@ -3351,8 +3351,8 @@ next_line:
 		// weirdly confused error "Use only #SEG on vector lines".
 		//
 		// We just ignore the note and don't check for `#segment`.
-		// We currently ignore segments too, so this just means we
-		// won't error for some cases where Walls would.
+		// We currently ignore segments for #FIX too, so this just
+		// means we won't error for some cases where Walls would.
 		skipline();
 	    } else if (ch == '#') {
 		nextch();
