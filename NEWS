@@ -1,3 +1,111 @@
+up to: a25a4d603c41b7b2d7c2ecea15ac8407ed9ef644
+
+Changes in 1.4.25 (UNRELEASED):
+
+* cavern:
+
+    Improve report of fixing an already fixed station
+
+    We now discriminate between the cases where the previous fix was
+    explict and where it was from equating to a fixed point, e.g. we
+    used to report:
+
+    cmd_fix_bad2.svx:7:6: error: Station already fixed or equated to a fixed point
+     *fix c 1 1 1
+          ^
+    cmd_fix_bad2.svx:3:9: info: Previously fixed or equated here
+
+    but now report:
+
+    cmd_fix_bad2.svx:7:6: error: Station already fixed
+     *fix c 1 1 1
+          ^
+    cmd_fix_bad2.svx:3:9: info: Previously equated to a fixed point here
+
+
+
+
+
+    Report stats for each unconnected chunk
+
+    We now report a warning for each dangling component which includes the
+    number of stations and legs, and the total lengths of the legs, e.g.:
+
+    hanging_cpt.svx:16:1: warning: Ignoring station "a" and 3 others, with 3.00m of survey in 3 legs
+
+    We still only report one station name for each component (to avoid
+    drowning the user in information), but the wording should now make
+    it clear that this is a representative station name, and reporting
+    the counts and length should help the user understand what's going
+    on.
+
+    The count of stations and legs at the end now excludes those reported
+    as ignored here (previously we ignored the length but still counted
+    them).
+
+
+
+    cavern: Fix error for bad Walls inch units
+
+    In Walls data, e.g `i10` means10 inches, but `inch10` is an error.
+    We were using the wrong message number, so the message had a garbled
+    extra `and "x"` with a random string in place of `x`.
+
+
+
+
+
+    Reduce THRESHOLD value
+
+    1000 triggers with CUCC's loser dataset when DEBUG_INVALID is defined.
+
+
+
+    Report small determinant value with DEBUG_INVALID
+
+
+* aven:
+
+    Update for wxWidgets 3.4
+
+    aven: Don't force X11 for wx3.4
+    wx3.4 should support EGL with Wayland.
+
+    aven: Give search control preference over accelerators
+    In wx3.4 accelerators get preference by default, but aven has some
+    bare letters as accelerators (e.g. `P` for plan) so that means these
+    can't be typed into the search, so we need to tell wx we don't want
+    that.
+    With wx3.2 it seems wxMac and wxMSW probably already did this, but
+    nobody's reported it.  It might be fixable for wxMSW there, but we
+    provide a pre-built version so we can just ensure that uses wx3.4.
+    For wxMac we direct people to homebrew which now has wx3.4 packages.
+
+
+
+    aven: Apply percent setting to gradient colour key
+
+
+* manual:
+
+  + diffpos: Document output units and coordinate order.  Raised by Joe Walko.
+    See #159.
+
+  + Compass chapter:
+
+    - Document inferring equates.
+
+  + Walls chapter:
+
+    - Add some notes on mixed Walls and Survex datasets.  Raised by Joe Walko.
+      See #159.
+
+    - Document inferring equates.
+
+    - Note that the Walls manual suggests `P` and `L` in `#seg`.
+
+    - Fix typos and improve wording.
+
 Changes in 1.4.24 (2026-10-16):
 
 * cavern:
